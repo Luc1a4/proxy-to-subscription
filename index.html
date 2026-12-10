@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISP 代理 → 全平台主流软件一键导入</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#171b2e; --card2:#1e2340; --card3:#131729; --line:#2a3156; --text:#e6e8f2; --mute:#9aa3c7;
+    --pri:#5b7cfa; --pri2:#7c5bfa; --ok:#2fbf71; --warn:#f0a020; --err:#ef5a5a;
+    --clash:#3b82f6; --sr:#f97316; --sb:#10b981; --v2:#06b6d4; --hid:#8b5cf6; --apple:#ec4899;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#22285a 0,transparent 60%),var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1220px;margin:0 auto;padding:24px 18px 64px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0;font-size:13px}
+  .mode-pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+  .mode-pill.on{border-color:#1f5a3a;background:#13261d;color:#a6f0c4}
+  .mode-pill.off{border-color:#5c4a1a;background:#2b2512;color:#ffd88a}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  textarea{width:100%;min-height:180px;resize:vertical;background:#0c0f1c;color:var(--text);border:1px solid var(--line);
+           border-radius:10px;padding:12px;font:13px/1.55 Consolas,"Cascadia Mono",monospace}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--pri)}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
+  .opts label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:12px}
+  input,select{background:#0c0f1c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:9px;
+              padding:7px 13px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.35}
+  button:hover,.btn:hover{filter:brightness(1.15)}
+  button:disabled{opacity:.5;cursor:not-allowed;filter:none}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+  .big{font-size:15px;padding:11px 22px;font-weight:600;border:0;background:linear-gradient(135deg,var(--pri),var(--pri2))}
+  .b-clash{background:var(--clash);border:0;font-weight:600;color:#fff}
+  .b-sr{background:var(--sr);border:0;font-weight:600;color:#fff}
+  .b-sb{background:var(--sb);border:0;font-weight:600;color:#052e1e}
+  .b-v2{background:var(--v2);border:0;font-weight:600;color:#05242d}
+  .b-hid{background:var(--hid);border:0;font-weight:600;color:#fff}
+  .b-apple{background:var(--apple);border:0;font-weight:600;color:#fff}
+  .b-ok{background:var(--ok);border:0;color:#062816;font-weight:600}
+  .b-danger{color:#ffb3b3}
+  .muted{color:var(--mute);font-size:12px}
+  .hidden{display:none!important}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+  th{color:var(--mute);font-weight:500;font-size:12px}
+  td input,td select{width:100%;padding:5px 7px}
+  .tbl-wrap{overflow:auto;max-height:400px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
+  .tag.win{color:#93c5fd;border-color:#2b4778}
+  .tag.mac{color:#f9a8d4;border-color:#6d2850}
+  .tag.ios{color:#fdba74;border-color:#7c3e18}
+  .tag.and{color:#86efac;border-color:#1f5a3a}
+  .tag.all{color:#c4b5fd;border-color:#4c3685}
+  .errs{margin-top:10px;background:#2a1720;border:1px solid #5a2a35;border-radius:10px;padding:10px;font-size:12px}
+  .errs div{font-family:Consolas,monospace;color:#ffc4c4;word-break:break-all}
+
+  /* Tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+  .tab{padding:8px 16px;border-radius:10px;background:var(--card3);border:1px solid var(--line);color:var(--mute);font-weight:600;cursor:pointer}
+  .tab.active{background:linear-gradient(135deg,var(--pri),var(--pri2));border-color:transparent;color:#fff}
+
+  /* App Grids */
+  .app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+  @media(max-width:860px){.app-grid{grid-template-columns:1fr}}
+  .panel{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:10px}
+  .panel.span2{grid-column:1 / -1}
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+  .panel h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .tags{display:flex;gap:5px;flex-wrap:wrap}
+  .url{display:flex;gap:6px;margin:2px 0}
+  .url input{flex:1;font-family:Consolas,monospace;font-size:12px}
+
+  /* Compact client rows (macOS / Mobile lists) */
+  .client-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(max-width:860px){.client-rows{grid-template-columns:1fr}}
+  .client-row{background:var(--card3);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+  .client-row .row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .client-row .cname{font-weight:600;font-size:14px}
+  .client-row .cdesc{color:var(--mute);font-size:12px;line-height:1.45}
+
+  /* Segmented control */
+  .seg{display:inline-flex;flex-wrap:wrap;gap:6px;background:var(--card3);padding:4px;border-radius:10px;border:1px solid var(--line)}
+  .seg button{border:0;background:transparent;color:var(--mute);padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600}
+  .seg button.active{background:var(--pri);color:#fff}
+
+  /* QR */
+  .qrs{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+  .qr{background:#fff;border-radius:10px;padding:10px;text-align:center;color:#222;font-size:12px;width:232px;cursor:pointer;transition:transform .12s}
+  .qr:hover{transform:translateY(-2px)}
+  .qr img{width:212px;height:212px;image-rendering:pixelated;display:block;margin:0 auto}
+  .qr .cap{margin-top:6px;word-break:break-all;line-height:1.35;font-weight:600}
+  .qr .subcap{color:#666;font-size:11px;font-family:Consolas,monospace;word-break:break-all;margin-top:2px}
+  .qr.small{width:180px;padding:8px}
+  .qr.small img{width:164px;height:164px}
+
+  .note{background:#2b2512;border:1px solid #5c4a1a;color:#ffd88a;border-radius:10px;padding:9px 12px;font-size:12px}
+  .tip{background:#13261d;border:1px solid #1f5a3a;color:#a6f0c4;border-radius:10px;padding:9px 12px;font-size:12px}
+  .sec-title{font-size:14px;font-weight:600;margin:16px 0 8px;display:flex;align-items:center;gap:8px;color:var(--text)}
+  .hist-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .hist-item .n{flex:1;min-width:200px}
+  details summary{cursor:pointer;color:var(--mute);margin:6px 0 4px}
+  pre.codebox{margin:0;background:#0c0f1c;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:360px;overflow:auto;
+              font:12px/1.5 Consolas,"Cascadia Mono",monospace;color:#dbe4ff;white-space:pre-wrap;word-break:break-all}
+  .sub-list{display:grid;gap:8px}
+  .sub-item{display:grid;grid-template-columns:170px 1fr auto;gap:8px;align-items:center}
+  @media(max-width:720px){.sub-item{grid-template-columns:1fr}}
+  .sub-item label{font-size:12px;color:var(--mute);font-weight:600}
+  .sub-item input{font-family:Consolas,monospace;font-size:12px}
+
+  /* Modal for mobile remote QR */
+  .modal-bg{position:fixed;inset:0;background:rgba(5,7,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .modal h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .modal .qr-wrap{display:flex;justify-content:center;margin:12px 0}
+
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 18px;border-radius:20px;
+         opacity:0;transition:.25s;pointer-events:none;z-index:30}
+  #toast.show{opacity:1}
+  .pw{font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>⚡ ISP 代理 → 全平台主流软件一键导入</h1>
+      <p class="sub">粘贴任意格式的代理信息 → 自动生成 Clash / v2rayN / sing-box / Hiddify / Karing / Shadowrocket / v2rayNG / NekoBox / Surge / Loon / Quantumult X / Stash / Egern / Surfboard 导入方式</p>
+    </div>
+    <span class="mode-pill" id="modePill">检测模式中…</span>
+  </div>
+
+  <!-- ① 输入 -->
+  <div class="card">
+    <h2>① 粘贴代理信息</h2>
+    <textarea id="input" placeholder="支持混合粘贴多种格式（每行一条，或粘贴整段文字）：
+1.2.3.4:8080:user:pass
+user:pass@1.2.3.4:8080
+1.2.3.4:8080@user:pass
+user:pass:1.2.3.4:8080
+1.2.3.4 8080 user pass 美国
+socks5://user:pass@1.2.3.4:1080#香港01
+http://1.2.3.4:8080
+gate.provider.com:7777:user-zone-us:pass
+IP: 1.2.3.4  端口: 8080  用户名: aa  密码: bb
+也支持 Base64 订阅文本 / JSON / sing-box JSON / Clash YAML 片段"></textarea>
+    <div class="opts">
+      <label>订阅名称<input id="subName" value="ISP代理"></label>
+      <label>节点名前缀（无备注时用）<input id="prefix" value="ISP"></label>
+      <label>未注明协议时默认为
+        <select id="defType">
+          <option value="http">HTTP</option>
+          <option value="socks5">SOCKS5</option>
+          <option value="https">HTTPS (TLS)</option>
+        </select></label>
+      <label>分流模式（Clash / sing-box / Surge / Loon）
+        <select id="ruleMode">
+          <option value="cn">国内直连，国外走代理</option>
+          <option value="global">全部流量走代理</option>
+        </select></label>
+      <label>小火箭二维码格式
+        <select id="srStyle">
+          <option value="sr">小火箭推荐 (SOCKS 用 Base64，避免特殊符号出错)</option>
+          <option value="plain">标准明文 (socks5:// / http://)</option>
+        </select></label>
+    </div>
+    <div class="btns">
+      <button class="big" id="btnGo">⚡ 一键生成全平台导入</button>
+      <button id="btnParse">仅解析预览</button>
+      <button id="btnSample">填入示例</button>
+      <button id="btnClear">清空</button>
+      <span class="muted" id="status"></span>
+    </div>
+  </div>
+
+  <!-- ② 解析结果 -->
+  <div class="card hidden" id="previewCard">
+    <h2>② 识别结果 <span class="tag" id="cnt"></span></h2>
+    <div class="muted" style="margin-bottom:8px">可直接修改名称、协议、端口或账号密码，修改后会实时同步到离线二维码与导出配置；若已生成在线订阅，点「保存并更新」即可同步所有订阅链接。</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:36px">#</th><th style="width:20%">名称</th><th style="width:110px">协议</th><th>服务器</th><th style="width:80px">端口</th><th>用户名</th><th>密码</th><th style="width:40px"></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="errs hidden" id="errs"></div>
+    <div class="btns" style="margin-top:12px">
+      <button class="b-ok" id="btnSave">💾 保存并更新导出结果</button>
+      <button id="btnSaveNew" class="hidden">另存为新订阅</button>
+      <span class="muted" id="saveState"></span>
+    </div>
+  </div>
+
+  <!-- ③ 导入结果 -->
+  <div class="card hidden" id="resultCard">
+    <h2>③ 全平台导入 <span class="tag" id="resName"></span></h2>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="desktop">💻 电脑端（Win / Mac / Linux）</button>
+      <button class="tab" data-tab="mobile">📱 手机端（iOS / Android）</button>
+      <button class="tab" data-tab="formats">📦 全部配置预览 &amp; 订阅链接</button>
+    </div>
+
+    <!-- Tab 1: 电脑端 -->
+    <div id="tab-desktop">
+      <div class="note hidden" id="desktopOfflineNote" style="margin-bottom:14px">
+        当前是离线网页模式：所有「下载配置」「复制节点链接」「复制配置」均可直接使用。若需要点击「🚀 一键导入」直接拉起本机软件（Clash / sing-box / Hiddify / Karing / Surge 等），双击目录里的 <b>一键生成订阅.bat</b> 打开即可（仅监听 127.0.0.1，不弹防火墙）。
+      </div>
+
+      <div class="app-grid">
+        <!-- Clash 系列 -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>🐱 Clash 系列</h3>
+            <div class="tags"><span class="tag win">Win</span><span class="tag mac">Mac</span><span class="tag">Linux</span></div>
+          </div>
+          <div class="muted">Clash Verge Rev · Mihomo Party · FlClash · Clash Nyanpasu · ClashX Meta</div>
+          <div class="btns" id="deskClashBtns"></div>
+          <div class="url hidden" id="deskClashUrlBox"><input id="deskClashUrl" readonly></div>
+          <div class="muted">一键导入会通过本机 <code>clash://</code> 拉起客户端新建订阅；下载 <code>.yaml</code> 可直接拖入任意 Clash 客户端，彻底关闭本工具也不影响使用。</div>
+        </div>
+
+        <!-- v2rayN -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>✈️ v2rayN</h3>
+            <div class="tags"><span class="tag win">Win</span><span class="tag mac">Mac</span><span class="tag">Linux</span></div>
+          </div>
+          <div class="muted">最推荐：复制全部节点链接 → 打开 v2rayN 按 <b>Ctrl + V</b> 瞬间批量导入</div>
+          <div class="btns" id="deskV2Btns"></div>
+          <div class="url hidden" id="deskV2UrlBox"><input id="deskV2Url" readonly></div>
+          <div class="muted">也可在 v2rayN「订阅分组设置」中粘贴 Base64 订阅链接，或直接下载 <code>.txt</code> 文件导入。</div>
+        </div>
+
+        <!-- sing-box 生态 -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>📦 sing-box 生态</h3>
+            <div class="tags"><span class="tag win">Win</span><span class="tag mac">Mac</span><span class="tag">Linux</span></div>
+          </div>
+          <div class="muted">sing-box (SFM) · GUI.for.SingBox · NekoBox · Throne</div>
+          <div class="btns" id="deskSbBtns"></div>
+          <div class="url hidden" id="deskSbUrlBox"><input id="deskSbUrl" readonly></div>
+          <div class="muted">已按 sing-box 1.11 / 1.12+ 规范生成，兼容 <code>sing-box://</code> 一键导入与离线 <code>.json</code> 导入；NekoBox 也支持直接粘贴标准节点链接。</div>
+        </div>
+
+        <!-- Hiddify & Karing -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>🌐 Hiddify &amp; Karing</h3>
+            <div class="tags"><span class="tag all">全平台</span></div>
+          </div>
+          <div class="muted">支持一键拉起导入、在线订阅、剪贴板粘贴节点链接三种方式</div>
+          <div class="btns" id="deskHkBtns"></div>
+          <div class="muted">Hiddify / Karing 均原生兼容 Clash 配置与标准明文链接，复制节点链接后点软件内「从剪贴板添加」也可离线导入。</div>
+        </div>
+
+        <!-- macOS 专属客户端 -->
+        <div class="panel span2">
+          <div class="panel-head">
+            <h3>🍎 macOS 主流客户端</h3>
+            <div class="tags"><span class="tag mac">macOS</span></div>
+          </div>
+          <div class="client-rows" id="deskMacRows"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 手机端 -->
+    <div id="tab-mobile" class="hidden">
+      <div id="mobileModeBanner" class="tip" style="margin-bottom:14px"></div>
+
+      <!-- 离线二维码直扫区 -->
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <h3>📷 手机离线扫码导入 <span class="tag and">完全不依赖电脑 · 扫码即用</span></h3>
+          <div class="seg" id="qrModeSeg">
+            <button class="active" data-qrmode="sr">🚀 Shadowrocket 小火箭</button>
+            <button data-qrmode="plain">🌐 通用（v2rayNG / NekoBox / Hiddify / Karing）</button>
+            <button data-qrmode="quanx">🌀 Quantumult X 节点文本</button>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="b-sr" id="copyQrAll">📋 复制当前格式全部节点</button>
+          <button id="dlQrTxt">📥 下载节点 .txt</button>
+          <span class="muted">提示：点击任意二维码可直接复制该条内容</span>
+        </div>
+        <div class="tip" id="qrTip"></div>
+        <div class="qrs" id="nodeQRs"></div>
+        <details id="batchBox" class="hidden" open style="margin-top:8px">
+          <summary><b>批量合并二维码</b>（多个节点合在一张二维码，不想逐个扫时用）</summary>
+          <div class="muted" style="margin-bottom:6px" id="batchHint"></div>
+          <div class="qrs" id="batchQRs"></div>
+        </details>
+      </div>
+
+      <!-- iOS 主流客户端 -->
+      <div class="sec-title">🍎 iOS 主流客户端 <span class="muted">（离线复制/隔空投送文件不依赖电脑；公网/局域网模式支持直扫订阅）</span></div>
+      <div class="client-rows" id="mobileIosRows"></div>
+
+      <!-- Android 主流客户端 -->
+      <div class="sec-title">🤖 Android 主流客户端 <span class="muted">（离线扫码/剪贴板/配置文件不依赖电脑；公网/局域网模式支持直扫订阅）</span></div>
+      <div class="client-rows" id="mobileAndRows"></div>
+    </div>
+
+    <!-- Tab 3: 全部配置与订阅链接 -->
+    <div id="tab-formats" class="hidden">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <h3>📄 离线配置文件预览与下载</h3>
+          <div class="btns">
+            <button class="b-ok btn-sm" id="btnCopyFmt">📋 复制当前内容</button>
+            <button class="btn-sm" id="btnDlFmt">📥 下载当前文件</button>
+          </div>
+        </div>
+        <div class="seg" id="fmtSeg">
+          <button class="active" data-fmt="clash">Clash YAML</button>
+          <button data-fmt="singbox">sing-box JSON</button>
+          <button data-fmt="base64">通用 Base64 订阅</button>
+          <button data-fmt="plain">标准明文链接</button>
+          <button data-fmt="surge">Surge / Surfboard .conf</button>
+          <button data-fmt="surge_nodes">Surge [Proxy] 节点</button>
+          <button data-fmt="loon">Loon .conf</button>
+          <button data-fmt="loon_nodes">Loon 节点</button>
+          <button data-fmt="quanx">Quantumult X 节点</button>
+        </div>
+        <pre class="codebox" id="fmtPreview"></pre>
+      </div>
+
+      <div class="panel hidden" id="allSubUrlsPanel">
+        <div class="panel-head">
+          <h3>🔗 全部在线订阅地址汇总</h3>
+          <span class="muted" id="subUrlsHint"></span>
+        </div>
+        <div class="sub-list" id="allSubUrls"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史 -->
+  <div class="card hidden" id="histCard">
+    <h2>📚 已保存的订阅</h2>
+    <div id="hist" class="muted">暂无</div>
+  </div>
+
+  <p class="muted">说明：离线二维码、节点链接与配置文件下载完全不依赖电脑或同一 WiFi，导完即用。本机服务默认仅监听 127.0.0.1（不弹防火墙），订阅保存在本机 data/subs.json；如需局域网手机直接扫码拉取订阅，可运行 <code>python server.py --host 0.0.0.0</code>。</p>
+</div>
+
+<!-- 弹窗：手机端远程一键导入二维码 -->
+<div class="modal-bg hidden" id="qrModal">
+  <div class="modal">
+    <h3>
+      <span id="modalTitle">扫码导入</span>
+      <button class="btn-sm" id="modalClose">✕</button>
+    </h3>
+    <div class="muted" id="modalDesc"></div>
+    <div class="qr-wrap" id="modalQrBox"></div>
+    <div class="url"><input id="modalUrl" readonly><button class="btn-sm" id="modalCopy">复制</button></div>
+    <div class="btns" style="margin-top:10px;justify-content:flex-end">
+      <a class="btn btn-sm b-clash" id="modalOpen" href="#">在当前设备直接打开</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="static/qrcode.min.js"></script>
+<script src="static/parser.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const P = window.ProxyParser;
+
+const S = {
+  token: null,
+  name: 'ISP代理',
+  proxies: [],
+  errors: [],
+  formats: null,
+  serverOnline: false,
+  remoteAccessible: false,
+  baseUrl: 'http://127.0.0.1:8866',
+  activeTab: window.innerWidth < 640 ? 'mobile' : 'desktop',
+  qrMode: 'sr',
+  previewFmt: 'clash',
+};
+
+const OPT_IDS = ['subName', 'prefix', 'defType', 'ruleMode', 'srStyle'];
+
+const FMT_META = {
+  clash: { ext: '.yaml', mime: 'text/yaml;charset=utf-8', label: 'Clash YAML' },
+  singbox: { ext: '.json', mime: 'application/json;charset=utf-8', label: 'sing-box JSON' },
+  base64: { ext: '-base64.txt', mime: 'text/plain;charset=utf-8', label: '通用 Base64 订阅' },
+  plain: { ext: '-links.txt', mime: 'text/plain;charset=utf-8', label: '标准明文链接' },
+  surge: { ext: '-surge.conf', mime: 'text/plain;charset=utf-8', label: 'Surge / Surfboard .conf' },
+  surge_nodes: { ext: '-surge-nodes.txt', mime: 'text/plain;charset=utf-8', label: 'Surge [Proxy] 节点' },
+  loon: { ext: '-loon.conf', mime: 'text/plain;charset=utf-8', label: 'Loon .conf' },
+  loon_nodes: { ext: '-loon-nodes.txt', mime: 'text/plain;charset=utf-8', label: 'Loon 节点' },
+  quanx: { ext: '-quanx.txt', mime: 'text/plain;charset=utf-8', label: 'Quantumult X 节点' },
+};
+
+function toast(msg, ms = 1800) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function status(msg, color) { const s = $('#status'); s.textContent = msg || ''; s.style.color = color || ''; }
+
+async function copy(text, label = '已复制到剪贴板') {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast(label);
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  } : {});
+  let j; try { j = await r.json(); } catch (e) { throw new Error('HTTP ' + r.status); }
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function makeBtn(text, cls, onClick) {
+  const b = document.createElement('button');
+  b.className = cls || '';
+  b.textContent = text;
+  b.onclick = onClick;
+  return b;
+}
+
+function makeLinkBtn(text, cls, href) {
+  const a = document.createElement('a');
+  a.className = 'btn ' + (cls || '');
+  a.textContent = text;
+  a.href = href;
+  return a;
+}
+
+/* ---------- QR ---------- */
+function makeQR(text, cap, subcap = '', cls = '') {
+  const box = document.createElement('div');
+  box.className = 'qr ' + cls;
+  if (!window.qrcode) { box.innerHTML = '<div style="padding:20px">二维码库未加载</div>'; return box; }
+  let qr = null;
+  for (const lvl of ['M', 'L']) {
+    try { qr = qrcode(0, lvl); qr.addData(text); qr.make(); break; } catch (e) { qr = null; }
+  }
+  if (!qr) {
+    box.innerHTML = `<div style="padding:20px">内容过长，无法生成二维码</div><div class="cap">${esc(cap)}</div>`;
+    return box;
+  }
+  const url = qr.createDataURL(4, 16);
+  box.innerHTML = `<img alt="QR" src="${url}"><div class="cap">${esc(cap)}</div>` +
+    (subcap ? `<div class="subcap">${esc(subcap)}</div>` : '');
+  box.title = '点击复制二维码内容';
+  box.onclick = () => copy(text);
+  return box;
+}
+
+function chunkLines(lines, maxLen = 900) {
+  const out = []; let cur = [];
+  for (const l of lines) {
+    if (cur.length && (cur.join('\n').length + l.length + 1) > maxLen) { out.push(cur); cur = []; }
+    cur.push(l);
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+function openQrModal(title, desc, content, directHref) {
+  $('#modalTitle').textContent = title;
+  $('#modalDesc').textContent = desc;
+  const wrap = $('#modalQrBox'); wrap.innerHTML = '';
+  wrap.appendChild(makeQR(content, title, '手机扫码或点击复制'));
+  $('#modalUrl').value = content;
+  $('#modalCopy').onclick = () => copy(content);
+  const openBtn = $('#modalOpen');
+  if (directHref) {
+    openBtn.href = directHref;
+    openBtn.classList.remove('hidden');
+  } else {
+    openBtn.classList.add('hidden');
+  }
+  $('#qrModal').classList.remove('hidden');
+}
+
+/* ---------- options ---------- */
+function getOpts() {
+  return {
+    name: $('#subName').value.trim() || 'ISP代理',
+    prefix: $('#prefix').value.trim() || 'ISP',
+    default_type: $('#defType').value,
+    rule_mode: $('#ruleMode').value,
+    sr_style: $('#srStyle').value,
+  };
+}
+function saveOpts() {
+  try {
+    const o = {}; OPT_IDS.forEach(i => o[i] = $('#' + i).value);
+    localStorage.setItem('pst_opts_v2', JSON.stringify(o));
+  } catch (_) {}
+}
+function loadOpts() {
+  try {
+    const o = JSON.parse(localStorage.getItem('pst_opts_v2') || '{}');
+    OPT_IDS.forEach(i => { if (o[i] && $('#' + i)) $('#' + i).value = o[i]; });
+  } catch (_) {}
+}
+
+function rebuildFormats() {
+  const o = getOpts();
+  S.name = o.name;
+  S.formats = P.buildAllFormats(S.proxies, o.rule_mode, S.name, o.sr_style);
+  return S.formats;
+}
+
+/* ---------- table ---------- */
+function renderTable() {
+  $('#previewCard').classList.remove('hidden');
+  $('#cnt').textContent = S.proxies.length + ' 个节点';
+  const tb = $('#tbody'); tb.innerHTML = '';
+  S.proxies.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i + 1}</td>
+      <td><input data-k="name" value="${esc(p.name)}"></td>
+      <td><select data-k="type">${['http', 'https', 'socks5'].map(t => `<option value="${t}" ${p.type === t ? 'selected' : ''}>${t.toUpperCase()}</option>`).join('')}</select></td>
+      <td><input data-k="server" value="${esc(p.server)}"></td>
+      <td><input data-k="port" value="${esc(p.port)}"></td>
+      <td><input data-k="username" value="${esc(p.username)}"></td>
+      <td><input data-k="password" class="pw" value="${esc(p.password)}"></td>
+      <td><button class="b-danger" title="删除" data-del="1">✕</button></td>`;
+    tr.querySelectorAll('[data-k]').forEach(el => el.addEventListener('change', () => {
+      p[el.dataset.k] = el.dataset.k === 'port' ? (parseInt(el.value, 10) || el.value) : el.value;
+      markDirty();
+      if (!$('#resultCard').classList.contains('hidden')) {
+        rebuildFormats();
+        renderAllViews();
+      }
+    }));
+    tr.querySelector('[data-del]').onclick = () => {
+      S.proxies.splice(i, 1); markDirty(); renderTable();
+      if (!$('#resultCard').classList.contains('hidden') && S.proxies.length) {
+        rebuildFormats();
+        renderAllViews();
+      }
+    };
+    tb.appendChild(tr);
+  });
+  const e = $('#errs');
+  if (S.errors.length) {
+    e.classList.remove('hidden');
+    e.innerHTML = `<b>以下 ${S.errors.length} 行未能识别，已跳过：</b>` +
+      S.errors.map(x => `<div>${x.line ? '第' + x.line + '行: ' : ''}${esc(x.text)} → ${esc(x.reason)}</div>`).join('');
+  } else e.classList.add('hidden');
+}
+
+function markDirty() {
+  if (S.serverOnline && S.token) {
+    $('#saveState').textContent = '有未同步到在线订阅的修改（离线导出已实时更新）';
+    $('#saveState').style.color = 'var(--warn)';
+  }
+}
+
+/* ---------- actions ---------- */
+function doParse() {
+  const text = $('#input').value;
+  if (!text.trim()) { status('请先粘贴代理信息', 'var(--err)'); return false; }
+  const o = getOpts();
+  const res = P.parseText(text);
+  S.proxies = P.finalize(res.proxies, o.default_type, o.prefix);
+  S.errors = res.errors;
+  S.token = null;
+  S.name = o.name;
+  renderTable();
+  if (!S.proxies.length) { status('没有识别到任何代理，请检查格式', 'var(--err)'); return false; }
+  status(`识别到 ${S.proxies.length} 个节点` + (S.errors.length ? `，${S.errors.length} 行未识别` : ''), 'var(--ok)');
+  return true;
+}
+
+async function doSave(asNew) {
+  if (!S.proxies.length) { toast('没有可用节点'); return; }
+  const o = getOpts();
+  S.proxies = P.finalize(S.proxies, o.default_type, o.prefix);
+  const fmts = rebuildFormats();
+
+  if (S.serverOnline) {
+    const r = await api('/api/save', {
+      token: asNew ? null : S.token,
+      name: S.name,
+      proxies: S.proxies,
+      options: { rule_mode: o.rule_mode, sr_style: o.sr_style },
+      clash_yaml: fmts.clash,
+      formats: {
+        singbox: fmts.singbox,
+        plain: fmts.plain,
+        base64: fmts.base64,
+        sr: fmts.sr,
+        surge: fmts.surge,
+        loon: fmts.loon,
+        loon_nodes: fmts.loon_nodes,
+        quanx: fmts.quanx,
+      },
+    });
+    S.token = r.token;
+    S.name = r.name;
+    S.baseUrl = r.base_url || S.baseUrl;
+    if (typeof r.remote_accessible === 'boolean') S.remoteAccessible = r.remote_accessible;
+    $('#saveState').textContent = '已保存并同步全部格式 ✔';
+    $('#saveState').style.color = 'var(--ok)';
+    $('#btnSaveNew').classList.remove('hidden');
+    loadHist();
+  } else {
+    $('#saveState').textContent = '已更新全部离线导出与二维码 ✔';
+    $('#saveState').style.color = 'var(--ok)';
+  }
+  renderTable();
+  renderResult();
+  $('#resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function oneClick() {
+  try {
+    if (doParse()) {
+      await doSave(true);
+      status(`✔ 已生成「${S.name}」，共 ${S.proxies.length} 个节点（全平台导入已就绪）`, 'var(--ok)');
+    }
+  } catch (e) { status('出错：' + e.message, 'var(--err)'); }
+}
+
+/* ---------- Tabs ---------- */
+function switchTab(tab) {
+  S.activeTab = tab;
+  $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['desktop', 'mobile', 'formats'].forEach(t => {
+    $('#tab-' + t).classList.toggle('hidden', t !== tab);
+  });
+}
+
+function getUrls() {
+  if (!S.serverOnline || !S.token) return null;
+  return P.buildSchemeUrls(S.baseUrl, S.token, S.name);
+}
+
+/* ---------- Render Desktop ---------- */
+function renderDesktop() {
+  const fmts = S.formats;
+  const urls = getUrls();
+  const online = Boolean(urls);
+  $('#desktopOfflineNote').classList.toggle('hidden', online);
+
+  // Clash
+  const cb = $('#deskClashBtns'); cb.innerHTML = '';
+  if (online) {
+    cb.appendChild(makeLinkBtn('🚀 一键导入 Clash', 'b-clash', urls.scheme.clash));
+    cb.appendChild(makeBtn('复制订阅链接', '', () => copy(urls.sub.clash, '已复制 Clash 订阅链接')));
+    cb.appendChild(makeBtn('下载 YAML', '', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)));
+    cb.appendChild(makeBtn('复制 YAML', '', () => copy(fmts.clash, '已复制 Clash YAML')));
+    $('#deskClashUrlBox').classList.remove('hidden');
+    $('#deskClashUrl').value = urls.sub.clash;
+  } else {
+    cb.appendChild(makeBtn('📥 下载 Clash YAML', 'b-clash', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)));
+    cb.appendChild(makeBtn('复制 YAML 内容', '', () => copy(fmts.clash, '已复制 Clash YAML')));
+    $('#deskClashUrlBox').classList.add('hidden');
+  }
+
+  // v2rayN
+  const vb = $('#deskV2Btns'); vb.innerHTML = '';
+  vb.appendChild(makeBtn('📋 复制节点链接（Ctrl+V 导入）', 'b-v2', () => copy(fmts.plain, '已复制节点链接，在 v2rayN 按 Ctrl+V 导入')));
+  if (online) {
+    vb.appendChild(makeBtn('复制 Base64 订阅链接', '', () => copy(urls.sub.base64, '已复制 Base64 订阅链接')));
+    vb.appendChild(makeBtn('下载 .txt', '', () => downloadFile(S.name + '-links.txt', fmts.plain)));
+    $('#deskV2UrlBox').classList.remove('hidden');
+    $('#deskV2Url').value = urls.sub.base64;
+  } else {
+    vb.appendChild(makeBtn('复制 Base64 内容', '', () => copy(fmts.base64, '已复制 Base64 订阅内容')));
+    vb.appendChild(makeBtn('下载 .txt', '', () => downloadFile(S.name + '-links.txt', fmts.plain)));
+    $('#deskV2UrlBox').classList.add('hidden');
+  }
+
+  // sing-box
+  const sb = $('#deskSbBtns'); sb.innerHTML = '';
+  if (online) {
+    sb.appendChild(makeLinkBtn('🚀 一键导入 sing-box', 'b-sb', urls.scheme.singbox));
+    sb.appendChild(makeBtn('复制订阅链接', '', () => copy(urls.sub.singbox, '已复制 sing-box 订阅链接')));
+    sb.appendChild(makeBtn('下载 JSON', '', () => downloadFile(S.name + '.json', fmts.singbox, FMT_META.singbox.mime)));
+    sb.appendChild(makeBtn('复制 JSON', '', () => copy(fmts.singbox, '已复制 sing-box JSON')));
+    $('#deskSbUrlBox').classList.remove('hidden');
+    $('#deskSbUrl').value = urls.sub.singbox;
+  } else {
+    sb.appendChild(makeBtn('📥 下载 sing-box JSON', 'b-sb', () => downloadFile(S.name + '.json', fmts.singbox, FMT_META.singbox.mime)));
+    sb.appendChild(makeBtn('复制 JSON 内容', '', () => copy(fmts.singbox, '已复制 sing-box JSON')));
+    $('#deskSbUrlBox').classList.add('hidden');
+  }
+
+  // Hiddify & Karing
+  const hk = $('#deskHkBtns'); hk.innerHTML = '';
+  if (online) {
+    hk.appendChild(makeLinkBtn('🚀 一键导入 Hiddify', 'b-hid', urls.scheme.hiddify));
+    hk.appendChild(makeLinkBtn('🚀 一键导入 Karing', 'b-clash', urls.scheme.karing));
+    hk.appendChild(makeBtn('复制节点链接', '', () => copy(fmts.plain, '已复制节点链接')));
+    hk.appendChild(makeBtn('复制 Clash 订阅链接', '', () => copy(urls.sub.clash, '已复制订阅链接')));
+  } else {
+    hk.appendChild(makeBtn('📋 复制节点链接（剪贴板导入）', 'b-hid', () => copy(fmts.plain, '已复制节点链接，在 Hiddify/Karing 从剪贴板导入')));
+    hk.appendChild(makeBtn('下载 Clash YAML', '', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)));
+  }
+
+  // macOS clients
+  const macRows = $('#deskMacRows'); macRows.innerHTML = '';
+  const macClients = [
+    {
+      name: 'Surge (Mac)',
+      desc: '支持完整 .conf 托管订阅或直接粘贴 [Proxy] 节点行',
+      actions: () => {
+        const a = [];
+        if (online) a.push(makeLinkBtn('🚀 一键导入', 'btn-sm b-apple', urls.scheme.surge));
+        a.push(makeBtn('下载 .conf', 'btn-sm', () => downloadFile(S.name + '-surge.conf', fmts.surge)));
+        a.push(makeBtn('复制 [Proxy] 节点', 'btn-sm', () => copy(fmts.surge_nodes, '已复制 Surge [Proxy] 节点')));
+        return a;
+      },
+    },
+    {
+      name: 'Stash (Mac)',
+      desc: '100% 兼容 Clash YAML 格式，支持协议一键导入或拖入文件',
+      actions: () => {
+        const a = [];
+        if (online) a.push(makeLinkBtn('🚀 一键导入', 'btn-sm b-clash', urls.scheme.stash));
+        a.push(makeBtn('下载 .yaml', 'btn-sm', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)));
+        a.push(makeBtn('复制 YAML', 'btn-sm', () => copy(fmts.clash, '已复制 Clash YAML')));
+        return a;
+      },
+    },
+    {
+      name: 'Loon (Mac)',
+      desc: '支持节点订阅导入、完整 .conf 导入或复制节点行',
+      actions: () => {
+        const a = [];
+        if (online) a.push(makeLinkBtn('🚀 导入节点订阅', 'btn-sm b-hid', urls.scheme.loon));
+        a.push(makeBtn('下载 .conf', 'btn-sm', () => downloadFile(S.name + '-loon.conf', fmts.loon)));
+        a.push(makeBtn('复制 [Proxy] 节点', 'btn-sm', () => copy(fmts.loon_nodes, '已复制 Loon 节点')));
+        return a;
+      },
+    },
+    {
+      name: 'Quantumult X (Mac)',
+      desc: '支持远程节点资源一键导入或粘贴进 [server_local]',
+      actions: () => {
+        const a = [];
+        if (online) a.push(makeLinkBtn('🚀 导入远程节点', 'btn-sm b-v2', urls.scheme.quanx));
+        a.push(makeBtn('复制节点行', 'btn-sm', () => copy(fmts.quanx, '已复制 Quantumult X 节点行')));
+        a.push(makeBtn('下载 .txt', 'btn-sm', () => downloadFile(S.name + '-quanx.txt', fmts.quanx)));
+        return a;
+      },
+    },
+  ];
+  for (const c of macClients) macRows.appendChild(buildClientRow(c));
+}
+
+function buildClientRow(c) {
+  const d = document.createElement('div');
+  d.className = 'client-row';
+  d.innerHTML = `<div class="row-top"><span class="cname">${esc(c.name)}</span>${c.badge ? `<span class="tag ${c.badgeCls || ''}">${esc(c.badge)}</span>` : ''}</div>
+    <div class="cdesc">${esc(c.desc)}</div>`;
+  const btns = document.createElement('div');
+  btns.className = 'btns';
+  for (const el of c.actions()) btns.appendChild(el);
+  d.appendChild(btns);
+  return d;
+}
+
+/* ---------- Render Mobile QR ---------- */
+function renderMobileQR() {
+  const fmts = S.formats;
+  const o = getOpts();
+  const mode = S.qrMode;
+
+  $$('#qrModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.qrmode === mode));
+
+  let lines = [];
+  let tip = '';
+  let batchHint = '';
+  let dlName = S.name + '-nodes.txt';
+
+  if (mode === 'sr') {
+    lines = S.proxies.map(p => P.shadowrocketUri(p, o.sr_style));
+    tip = S.proxies.length === 1
+      ? '打开 Shadowrocket → 左上角扫一扫 → 扫描下方二维码即可导入（完全不依赖电脑）。'
+      : `共 ${S.proxies.length} 个节点：打开 Shadowrocket 逐个连续扫码，或使用下方批量合并二维码 / 复制全部节点发到手机，全程不依赖电脑。`;
+    batchHint = '如果小火箭直接扫批量二维码不能一次导入多条，用 iPhone 系统相机扫一下点「拷贝」，再打开小火箭就会自动弹窗批量导入全部节点。';
+    dlName = S.name + '-shadowrocket.txt';
+  } else if (mode === 'plain') {
+    lines = P.plainUris(S.proxies);
+    tip = S.proxies.length === 1
+      ? '标准明文节点二维码：适用于 v2rayNG / NekoBox / Matsuri / Hiddify / Karing，打开软件扫一扫直接导入。'
+      : `共 ${S.proxies.length} 个节点：支持 v2rayNG / NekoBox / Hiddify / Karing 逐个扫码导入，也可复制全部链接后在软件内「从剪贴板导入」一次导入全部。`;
+    batchHint = '用手机相机扫合并二维码点「拷贝」，再到 v2rayNG / NekoBox / Hiddify / Karing 中选择「从剪贴板导入」即可一次导入全部节点。';
+    dlName = S.name + '-links.txt';
+  } else {
+    lines = fmts.quanx.trim().split('\n').filter(Boolean);
+    tip = 'Quantumult X（圈X）节点行：扫码拷贝或点上方「复制当前格式全部节点」发到手机 → 圈X「编辑配置」粘贴到 [server_local] 下保存即可。';
+    batchHint = '用 iPhone 系统相机扫描合并二维码并拷贝，即可把多条 Quantumult X 节点一次性粘贴进 [server_local]。';
+    dlName = S.name + '-quanx.txt';
+  }
+
+  const allText = lines.join('\n');
+  $('#copyQrAll').onclick = () => copy(allText, '已复制全部节点');
+  $('#dlQrTxt').onclick = () => downloadFile(dlName, allText + '\n');
+  $('#qrTip').textContent = tip;
+  $('#batchHint').textContent = batchHint;
+
+  const nq = $('#nodeQRs'); nq.innerHTML = '';
+  const single = lines.length === 1;
+  lines.forEach((line, idx) => {
+    const p = S.proxies[idx];
+    const cap = `${single ? '' : (idx + 1) + '. '}${p ? p.name : '节点 ' + (idx + 1)}`;
+    const sub = p ? `${p.type.toUpperCase()} · ${p.server}:${p.port}` : '';
+    nq.appendChild(makeQR(line, cap, sub, single ? '' : 'small'));
+  });
+
+  const batchBox = $('#batchBox');
+  const sq = $('#batchQRs'); sq.innerHTML = '';
+  if (lines.length > 1) {
+    batchBox.classList.remove('hidden');
+    const chunks = chunkLines(lines);
+    chunks.forEach((c, i) => {
+      const cap = chunks.length > 1
+        ? `批量合并 第${i + 1}/${chunks.length}张（${c.length}个节点）`
+        : `批量合并（全部 ${c.length} 个节点）`;
+      sq.appendChild(makeQR(c.join('\n'), cap, '点击可复制本批全部节点'));
+    });
+  } else {
+    batchBox.classList.add('hidden');
+  }
+}
+
+/* ---------- Render Mobile Clients ---------- */
+function renderMobileClients() {
+  const fmts = S.formats;
+  const urls = getUrls();
+  const remote = Boolean(urls && S.remoteAccessible);
+
+  const banner = $('#mobileModeBanner');
+  if (remote) {
+    banner.className = 'tip';
+    banner.innerHTML = `已启用局域网/公网订阅地址 <code>${esc(S.baseUrl)}</code>：下方手机软件不仅支持全部<b>离线导入</b>，还支持点「📷 订阅二维码」让手机直接扫码一键添加在线订阅！`;
+  } else {
+    banner.className = 'tip';
+    banner.innerHTML = '当前为<b>离线/本机模式</b>：下方所有二维码、复制链接、导出文件均<b>完全不依赖电脑</b>，导完即可关闭本工具。' +
+      '（如需手机在同一 WiFi 下扫码一键拉取在线订阅，可用 <code>python server.py --host 0.0.0.0</code> 启动）';
+  }
+
+  const jumpQr = (mode) => {
+    S.qrMode = mode;
+    renderMobileQR();
+    $('#qrModeSeg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const iosClients = [
+    {
+      name: 'Shadowrocket（小火箭）',
+      badge: 'iOS 离线推荐',
+      badgeCls: 'ios',
+      desc: '直接扫上方小火箭二维码，或复制节点链接发到手机后打开小火箭自动识别批量导入',
+      actions: () => {
+        const a = [
+          makeBtn('📷 小火箭二维码', 'btn-sm b-sr', () => jumpQr('sr')),
+          makeBtn('复制全部链接', 'btn-sm', () => copy(fmts.sr_lines, '已复制全部小火箭节点链接')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('Shadowrocket 订阅导入', '用 iPhone 相机或小火箭扫描下方二维码直接添加订阅', urls.scheme.shadowrocket, urls.scheme.shadowrocket)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Quantumult X（圈X）',
+      badge: 'iOS',
+      badgeCls: 'ios',
+      desc: '复制节点行粘贴到 [server_local]，或下载 .txt 发送到手机导入',
+      actions: () => {
+        const a = [
+          makeBtn('📋 复制节点行', 'btn-sm b-v2', () => copy(fmts.quanx, '已复制 Quantumult X 节点行')),
+          makeBtn('📷 节点二维码', 'btn-sm', () => jumpQr('quanx')),
+          makeBtn('下载 .txt', 'btn-sm', () => downloadFile(S.name + '-quanx.txt', fmts.quanx)),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('Quantumult X 远程节点导入', '用 iPhone 相机扫码拉起 Quantumult X 添加远程节点', urls.scheme.quanx, urls.scheme.quanx)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Surge (iOS)',
+      badge: 'iOS',
+      badgeCls: 'ios',
+      desc: '下载 .conf 通过隔空投送/文件打开导入，或仅复制 [Proxy] 节点粘贴进现有配置',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .conf', 'btn-sm b-apple', () => downloadFile(S.name + '-surge.conf', fmts.surge)),
+          makeBtn('复制 [Proxy] 节点', 'btn-sm', () => copy(fmts.surge_nodes, '已复制 Surge [Proxy] 节点')),
+          makeBtn('复制完整 .conf', 'btn-sm', () => copy(fmts.surge, '已复制完整 Surge 配置')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('Surge 一键导入', '用 iPhone 相机扫码直接拉起 Surge 安装托管配置', urls.scheme.surge, urls.scheme.surge)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Loon (iOS)',
+      badge: 'iOS',
+      badgeCls: 'ios',
+      desc: '下载 .conf 发到手机用 Loon 打开，或复制 [Proxy] 节点粘贴到 Loon 节点配置',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .conf', 'btn-sm b-hid', () => downloadFile(S.name + '-loon.conf', fmts.loon)),
+          makeBtn('复制 [Proxy] 节点', 'btn-sm', () => copy(fmts.loon_nodes, '已复制 Loon 节点')),
+          makeBtn('复制完整 .conf', 'btn-sm', () => copy(fmts.loon, '已复制完整 Loon 配置')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 节点订阅二维码', 'btn-sm b-clash', () => openQrModal('Loon 节点订阅导入', '用 iPhone 相机扫码拉起 Loon 导入远程节点列表', urls.scheme.loon, urls.scheme.loon)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Stash / Egern (iOS)',
+      badge: 'iOS · Clash YAML',
+      badgeCls: 'ios',
+      desc: '均完整兼容 Clash YAML：下载 .yaml 隔空投送或发到手机用对应 App 打开即可',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .yaml', 'btn-sm b-clash', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)),
+          makeBtn('复制 YAML', 'btn-sm', () => copy(fmts.clash, '已复制 Clash YAML')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 Stash 扫码', 'btn-sm', () => openQrModal('Stash 订阅导入', '用 iPhone 相机扫码拉起 Stash 导入订阅', urls.scheme.stash, urls.scheme.stash)));
+          a.push(makeBtn('📷 Egern 扫码', 'btn-sm', () => openQrModal('Egern 订阅导入', '用 iPhone 相机扫码拉起 Egern 导入订阅', urls.scheme.egern, urls.scheme.egern)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'sing-box (SFI) · Hiddify · Karing (iOS)',
+      badge: 'iOS',
+      badgeCls: 'ios',
+      desc: 'SFI 导入 .json 文件；Hiddify / Karing 支持直接扫上方通用二维码或剪贴板导入',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 SFI .json', 'btn-sm b-sb', () => downloadFile(S.name + '.json', fmts.singbox, FMT_META.singbox.mime)),
+          makeBtn('复制明文链接', 'btn-sm', () => copy(fmts.plain, '已复制标准明文链接')),
+          makeBtn('📷 通用二维码', 'btn-sm', () => jumpQr('plain')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 SFI 扫码', 'btn-sm', () => openQrModal('sing-box (SFI) 订阅导入', '用 iPhone 相机扫码拉起 sing-box 导入远程配置', urls.scheme.singbox, urls.scheme.singbox)));
+          a.push(makeBtn('📷 Hiddify', 'btn-sm', () => openQrModal('Hiddify 订阅导入', '扫码拉起 Hiddify 导入订阅', urls.scheme.hiddify, urls.scheme.hiddify)));
+          a.push(makeBtn('📷 Karing', 'btn-sm', () => openQrModal('Karing 订阅导入', '扫码拉起 Karing 导入订阅', urls.scheme.karing, urls.scheme.karing)));
+        }
+        return a;
+      },
+    },
+  ];
+
+  const andClients = [
+    {
+      name: 'v2rayNG',
+      badge: 'Android 离线推荐',
+      badgeCls: 'and',
+      desc: '点「通用二维码」直接扫，或复制节点链接发到手机后在 v2rayNG 选「从剪贴板导入」',
+      actions: () => {
+        const a = [
+          makeBtn('📷 通用二维码', 'btn-sm b-v2', () => jumpQr('plain')),
+          makeBtn('📋 复制明文链接', 'btn-sm', () => copy(fmts.plain, '已复制明文节点链接')),
+          makeBtn('下载 .txt', 'btn-sm', () => downloadFile(S.name + '-links.txt', fmts.plain)),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('v2rayNG 订阅导入', '扫码拉起 v2rayNG 添加 Base64 订阅', urls.scheme.v2rayng, urls.scheme.v2rayng)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'NekoBox / Matsuri',
+      badge: 'Android',
+      badgeCls: 'and',
+      desc: '支持扫码导入通用二维码、从剪贴板批量导入明文链接，或直接导入 sing-box JSON',
+      actions: () => [
+        makeBtn('📷 通用二维码', 'btn-sm b-v2', () => jumpQr('plain')),
+        makeBtn('📋 复制明文链接', 'btn-sm', () => copy(fmts.plain, '已复制明文节点链接')),
+        makeBtn('下载 .json', 'btn-sm', () => downloadFile(S.name + '.json', fmts.singbox, FMT_META.singbox.mime)),
+      ],
+    },
+    {
+      name: 'Clash Meta for Android (CMFA) / FlClash',
+      badge: 'Android · Clash YAML',
+      badgeCls: 'and',
+      desc: '下载 .yaml 传到手机，在 CMFA / FlClash 中选择「从文件导入」即可离线使用',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .yaml', 'btn-sm b-clash', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)),
+          makeBtn('复制 YAML', 'btn-sm', () => copy(fmts.clash, '已复制 Clash YAML')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('CMFA / FlClash 订阅导入', '扫码拉起 Clash Meta / FlClash 添加订阅', urls.scheme.clash, urls.scheme.clash)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'sing-box (SFA)',
+      badge: 'Android',
+      badgeCls: 'and',
+      desc: '下载 .json 传到手机 → SFA「配置」→「新建」→「本地」选择该 JSON 文件即可',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .json', 'btn-sm b-sb', () => downloadFile(S.name + '.json', fmts.singbox, FMT_META.singbox.mime)),
+          makeBtn('复制 JSON', 'btn-sm', () => copy(fmts.singbox, '已复制 sing-box JSON')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('sing-box (SFA) 订阅导入', '扫码拉起 sing-box 导入远程配置', urls.scheme.singbox, urls.scheme.singbox)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Surfboard',
+      badge: 'Android',
+      badgeCls: 'and',
+      desc: '完整兼容 Surge .conf 格式：下载 .conf 发到手机导入，或复制配置直接粘贴',
+      actions: () => {
+        const a = [
+          makeBtn('📥 下载 .conf', 'btn-sm b-apple', () => downloadFile(S.name + '-surfboard.conf', fmts.surge)),
+          makeBtn('复制 .conf', 'btn-sm', () => copy(fmts.surge, '已复制 Surfboard 配置')),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 订阅二维码', 'btn-sm b-clash', () => openQrModal('Surfboard 订阅导入', '扫码拉起 Surfboard 导入托管配置', urls.scheme.surfboard, urls.scheme.surfboard)));
+        }
+        return a;
+      },
+    },
+    {
+      name: 'Hiddify / Karing (Android)',
+      badge: 'Android',
+      badgeCls: 'and',
+      desc: '支持扫上方通用二维码、从剪贴板导入节点链接，或导入 Clash YAML 文件',
+      actions: () => {
+        const a = [
+          makeBtn('📋 复制明文链接', 'btn-sm b-hid', () => copy(fmts.plain, '已复制标准明文链接')),
+          makeBtn('📷 通用二维码', 'btn-sm', () => jumpQr('plain')),
+          makeBtn('下载 .yaml', 'btn-sm', () => downloadFile(S.name + '.yaml', fmts.clash, FMT_META.clash.mime)),
+        ];
+        if (remote) {
+          a.push(makeBtn('📷 Hiddify', 'btn-sm', () => openQrModal('Hiddify 订阅导入', '扫码拉起 Hiddify 导入订阅', urls.scheme.hiddify, urls.scheme.hiddify)));
+          a.push(makeBtn('📷 Karing', 'btn-sm', () => openQrModal('Karing 订阅导入', '扫码拉起 Karing 导入订阅', urls.scheme.karing, urls.scheme.karing)));
+        }
+        return a;
+      },
+    },
+  ];
+
+  const iosBox = $('#mobileIosRows'); iosBox.innerHTML = '';
+  for (const c of iosClients) iosBox.appendChild(buildClientRow(c));
+
+  const andBox = $('#mobileAndRows'); andBox.innerHTML = '';
+  for (const c of andClients) andBox.appendChild(buildClientRow(c));
+}
+
+/* ---------- Render Formats Preview & All Sub URLs ---------- */
+function renderFormatsTab() {
+  const fmts = S.formats;
+  const key = S.previewFmt;
+  const meta = FMT_META[key] || FMT_META.clash;
+  const content = fmts[key] || '';
+
+  $$('#fmtSeg button').forEach(b => b.classList.toggle('active', b.dataset.fmt === key));
+  $('#fmtPreview').textContent = content;
+  $('#btnCopyFmt').onclick = () => copy(content, `已复制 ${meta.label}`);
+  $('#btnDlFmt').onclick = () => downloadFile(S.name + meta.ext, content, meta.mime);
+
+  const urls = getUrls();
+  const panel = $('#allSubUrlsPanel');
+  if (!urls) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  $('#subUrlsHint').textContent = S.remoteAccessible
+    ? '远程/局域网模式：电脑和手机均可直接订阅以下链接'
+    : '本机模式（127.0.0.1）：供本机电脑客户端订阅';
+
+  const list = [
+    ['Clash / Stash / Egern', urls.sub.clash],
+    ['sing-box (SFI/SFA/SFM)', urls.sub.singbox],
+    ['通用 Base64 (v2rayN/NG)', urls.sub.base64],
+    ['标准明文链接 (Plain)', urls.sub.plain],
+    ['Shadowrocket 订阅', urls.sub.sr],
+    ['Surge 托管配置', urls.sub.surge],
+    ['Surfboard 托管配置', urls.sub.surfboard],
+    ['Loon 完整配置', urls.sub.loon],
+    ['Loon 节点列表', urls.sub.loon_nodes],
+    ['Quantumult X 节点', urls.sub.quanx],
+  ];
+  const box = $('#allSubUrls'); box.innerHTML = '';
+  for (const [label, u] of list) {
+    const row = document.createElement('div');
+    row.className = 'sub-item';
+    row.innerHTML = `<label>${esc(label)}</label><input readonly value="${esc(u)}">`;
+    row.appendChild(makeBtn('复制', 'btn-sm', () => copy(u, `已复制 ${label} 订阅链接`)));
+    box.appendChild(row);
+  }
+}
+
+function renderAllViews() {
+  if (!S.proxies.length) return;
+  if (!S.formats) rebuildFormats();
+  $('#resName').textContent = S.name + ' · ' + S.proxies.length + ' 个节点';
+  renderDesktop();
+  renderMobileQR();
+  renderMobileClients();
+  renderFormatsTab();
+}
+
+function renderResult() {
+  if (!S.proxies.length) return;
+  $('#resultCard').classList.remove('hidden');
+  rebuildFormats();
+  renderAllViews();
+  switchTab(S.activeTab);
+}
+
+/* ---------- history ---------- */
+async function loadHist() {
+  if (!S.serverOnline) return;
+  try {
+    const list = await api('/api/subs');
+    $('#histCard').classList.remove('hidden');
+    const h = $('#hist');
+    if (!list.length) { h.textContent = '暂无'; return; }
+    h.innerHTML = '';
+    list.forEach(it => {
+      const d = document.createElement('div'); d.className = 'hist-item';
+      const t = new Date((it.updated || it.created) * 1000).toLocaleString();
+      d.innerHTML = `<div class="n"><b>${esc(it.name)}</b> <span class="tag">${it.count} 节点</span> <span class="muted">${t}${it.token === S.token ? ' · 当前' : ''}</span></div>
+        <button data-a="open">打开</button><button class="b-danger" data-a="del">删除</button>`;
+      d.querySelector('[data-a=open]').onclick = () => openSub(it.token);
+      d.querySelector('[data-a=del]').onclick = async () => {
+        if (!confirm(`删除订阅「${it.name}」？`)) return;
+        await api('/api/delete', { token: it.token });
+        if (S.token === it.token) { S.token = null; }
+        loadHist();
+      };
+      h.appendChild(d);
+    });
+  } catch (_) {}
+}
+
+async function openSub(token) {
+  const r = await api('/api/sub/' + token);
+  S.token = r.token; S.name = r.name; S.proxies = r.proxies; S.errors = [];
+  $('#subName').value = r.name;
+  if (r.options) {
+    if (r.options.rule_mode) $('#ruleMode').value = r.options.rule_mode;
+    if (r.options.sr_style) $('#srStyle').value = r.options.sr_style;
+  }
+  $('#btnSaveNew').classList.remove('hidden');
+  renderTable(); renderResult(); loadHist();
+  $('#saveState').textContent = '';
+  $('#resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ---------- init ---------- */
+const SAMPLE = `1.2.3.4:8080:user01:pass01
+user02:pass02@5.6.7.8:3128
+socks5://user03:pass03@9.10.11.12:1080#香港-01
+13.14.15.16 8000 user04 pass04 美国住宅
+gate.example.com:7777:user-zone-jp-session-abc:Pa55w0rd
+IP: 21.22.23.24  端口: 9999  用户名: user05  密码: pass05`;
+
+async function init() {
+  loadOpts();
+  const pill = $('#modePill');
+  if (location.protocol !== 'file:') {
+    try {
+      const info = await api('/api/info');
+      S.serverOnline = Boolean(info && info.ok);
+      if (info.base_url) S.baseUrl = info.base_url;
+      S.remoteAccessible = Boolean(info.remote_accessible);
+    } catch (_) {
+      S.serverOnline = false;
+    }
+  }
+  if (S.serverOnline) {
+    pill.textContent = S.remoteAccessible
+      ? `● 在线服务已连接 · 远程/局域网模式 (${S.baseUrl})`
+      : '● 本地服务已连接（支持电脑端协议一键导入 + 手机端离线全套）';
+    pill.className = 'mode-pill on';
+    loadHist();
+  } else {
+    pill.textContent = '● 离线纯网页模式（全平台配置下载 / 剪贴板 / 手机扫码均可直接使用）';
+    pill.className = 'mode-pill off';
+  }
+
+  OPT_IDS.forEach(i => $('#' + i).addEventListener('change', () => {
+    saveOpts();
+    if (!$('#resultCard').classList.contains('hidden') && S.proxies.length) {
+      rebuildFormats();
+      renderAllViews();
+    }
+    if ((i === 'ruleMode' || i === 'subName') && S.proxies.length) markDirty();
+  }));
+
+  $$('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $$('#qrModeSeg button').forEach(b => b.addEventListener('click', () => {
+    S.qrMode = b.dataset.qrmode;
+    if (S.proxies.length) renderMobileQR();
+  }));
+  $$('#fmtSeg button').forEach(b => b.addEventListener('click', () => {
+    S.previewFmt = b.dataset.fmt;
+    if (S.proxies.length) renderFormatsTab();
+  }));
+
+  $('#modalClose').onclick = () => $('#qrModal').classList.add('hidden');
+  $('#qrModal').onclick = e => { if (e.target.id === 'qrModal') $('#qrModal').classList.add('hidden'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#qrModal').classList.add('hidden'); });
+
+  $('#btnGo').onclick = oneClick;
+  $('#btnParse').onclick = () => { try { doParse(); } catch (e) { status('出错：' + e.message, 'var(--err)'); } };
+  $('#btnSave').onclick = () => doSave(false).catch(e => toast('保存失败：' + e.message, 3000));
+  $('#btnSaveNew').onclick = () => doSave(true).catch(e => toast('保存失败：' + e.message, 3000));
+  $('#btnSample').onclick = () => { $('#input').value = SAMPLE; };
+  $('#btnClear').onclick = () => { $('#input').value = ''; status(''); };
+  $('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) oneClick(); });
+}
+init();
+</script>
+</body>
+</html>
